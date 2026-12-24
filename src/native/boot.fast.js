@@ -6309,7 +6309,7 @@ probePost('p12esc2-pa-ready', `lastWr=0x${p12KpRb.toString(16)}|args=0x${(stage.
 // the first candidate that returns a real ELF (magic 7f 45 4c 46), so a 404 HTML
 // page (which would also have a 200 on some hosts) is skipped, not mistaken for it.
 p12ElfBin = ''; p12XhrStatus = 0; var p12ElfUrlUsed = '';
-var p12ElfCandidates = ['elfldr.elf', './elfldr.elf', '/elfldr.elf', '../elfldr.elf'];
+var p12ElfCandidates = ['elfldr.elf?v=full2', './elfldr.elf?v=full2', '/elfldr.elf?v=full2', '../elfldr.elf?v=full2'];
 for (var p12Ci = 0; p12Ci < p12ElfCandidates.length; p12Ci++) {
   try {
     p12Xhr = new XMLHttpRequest();
