@@ -1581,9 +1581,27 @@ function run_preplaced_graph(idx, plan) {
 //#endregion
 
 //#region Entry
+const BEACON_NET_IMMEDIATE = new Set(['LOG', 'VERDICT', 'ABORT', 'REJECT', 'FR-RELEASE', 'PROBE-PRE', 'EARLY_ERROR']);
+let beacon_net = [];
+let beacon_net_timer = 0;
+
+function send_beacon_batch() {
+  if (beacon_net_timer) { clearTimeout(beacon_net_timer); beacon_net_timer = 0; }
+  if (!PROBE_SEND || !beacon_net.length) return;
+  const batch = beacon_net;
+  beacon_net = [];
+  try {
+    navigator.sendBeacon(`/beacon/__batch?rid=${encodeURIComponent(BEACON_RUN_ID)}`, JSON.stringify(batch));
+  } catch (error) {}
+}
+
 function beacon(tag, data) {
   // On-screen step mirror (runs regardless of the network buffer state / PROBE_SEND).
   if (typeof screen_step === 'function') screen_step(tag, data);
+
+  // Drop the high-volume FontRanges step trace from the network; screen_step
+  // still mirrors it on the TV and the final verdict/logs are unaffected.
+  if (/^S\d+-/.test(tag)) return;
 
   if (beacon_count >= BEACON_CAPACITY) return;
 
@@ -1602,13 +1620,17 @@ function flush_beacons() {
 
   if (!PROBE_SEND) return; // probes off: buffer drained, nothing sent to the network
 
+  let immediate = false;
   for (let i = 0; i < count; i++) {
-    try {
-      const seq = BEACON_SEQS[i];
-      const ts = BEACON_TIMES[i] || Date.now();
-      const url = `/beacon/${BEACON_TAGS[i]}?rid=${encodeURIComponent(BEACON_RUN_ID)}&seq=${seq}&ts=${ts}`;
-      navigator.sendBeacon(url, BEACON_DATA[i]);
-    } catch (error) {}
+    const tag = BEACON_TAGS[i];
+    if (/^S\d+-/.test(tag)) continue;
+    beacon_net.push([BEACON_SEQS[i], BEACON_TIMES[i] || Date.now(), tag, BEACON_DATA[i]]);
+    if (BEACON_NET_IMMEDIATE.has(tag)) immediate = true;
+  }
+  if (immediate || beacon_net.length >= 12) {
+    send_beacon_batch();
+  } else if (beacon_net.length && !beacon_net_timer) {
+    beacon_net_timer = setTimeout(send_beacon_batch, 250);
   }
 }
 
