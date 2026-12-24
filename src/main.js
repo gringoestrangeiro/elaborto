@@ -74,10 +74,51 @@ function load_script(src) {
 }
 //#endregion
 
+//#region Auto retry (P12FD_ENTRY_MISS is a probabilistic page-reclaim miss)
+const AUTO_RETRY_MAX = 40;
+const AUTO_RETRY_DELAY_MS = 1500;
+
+function get_retry_count() {
+  try {
+    const n = parseInt(new URLSearchParams(window.location.search).get('r') || '0', 10);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch (ignore) {
+    return 0;
+  }
+}
+
+function schedule_auto_retry(reason) {
+  const next = get_retry_count() + 1;
+  if (next > AUTO_RETRY_MAX) return false;
+  logger.info(`auto-retry ${next}/${AUTO_RETRY_MAX}: ${reason}`);
+  try {
+    const banner = document.getElementById('restart-banner');
+    if (banner) {
+      banner.hidden = false;
+      banner.textContent = `Falha aleatoria (${reason}) — recarregando automaticamente (${next}/${AUTO_RETRY_MAX})...`;
+    }
+    const status = document.getElementById('status-text');
+    if (status) status.textContent = `Retry ${next}/${AUTO_RETRY_MAX}`;
+  } catch (ignore) {}
+  setTimeout(() => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('r', String(next));
+      window.location.href = url.toString();
+    } catch (ignore) {
+      window.location.reload();
+    }
+  }, AUTO_RETRY_DELAY_MS);
+  return true;
+}
+//#endregion
+
 //#region Bootstrap
 async function main() {
   await load_script('src/core.js');
   logger.init();
+  const retryAttempt = get_retry_count();
+  if (retryAttempt > 0) logger.info(`auto-retry attempt ${retryAttempt}/${AUTO_RETRY_MAX}`);
 
   version.init();
 
@@ -131,6 +172,10 @@ async function main() {
 
   if (!result.ok) {
     logger.error(`verdict: ${result.verdict}`);
+    const verdict = String(result.verdict || '');
+    if (verdict.startsWith('P12FD_ENTRY_MISS') && schedule_auto_retry(verdict.split('|')[0])) {
+      return;
+    }
     return;
   }
 
