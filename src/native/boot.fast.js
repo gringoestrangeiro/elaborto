@@ -765,11 +765,24 @@ async function boot_native_stage(handoff) {
     // them before the kernel stage maps its donor/scan shms.
     try {
       const releasedSprays = fr_spray.length;
+      const usedCycles = (typeof fr_stage === 'number') ? fr_stage : -1;
       for (let s = 0; s < fr_spray.length; s++) fr_spray[s].length = 0;
       fr_spray.length = 0;
       for (let s = 0; s < fr_keep.length; s++) fr_keep[s].length = 0;
       fr_keep.length = 0;
-      beacon('FR-RELEASE', `sprays=${releasedSprays}`);
+      try { fr_cache.clear(); } catch (ignore_cache) {}
+      if (typeof fr_plan !== 'undefined') fr_plan.length = 0;
+      if (typeof fr_ctx !== 'undefined' && fr_ctx.length > 1) fr_ctx.length = 1;
+      beacon('FR-RELEASE', `sprays=${releasedSprays}|cycles=${usedCycles}`);
+      flush_beacons();
+      // Drop the ~100+ MB of FontRanges garbage before the donor shms are
+      // mapped. JSC has no window.gc(); abandoned 1 MiB ArrayBuffers force a
+      // full collection so WebContent does not hit its memory cap (OOM).
+      for (let g = 0; g < 64; g++) {
+        const buf = new ArrayBuffer(1024 * 1024);
+        void new Uint8Array(buf);
+      }
+      beacon('FR-GC-DONE', '64x1MiB');
       flush_beacons();
     } catch (ignore_release) {}
 
