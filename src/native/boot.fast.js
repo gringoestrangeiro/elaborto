@@ -771,15 +771,6 @@ async function boot_native_stage(handoff) {
       fr_keep.length = 0;
       beacon('FR-RELEASE', `sprays=${releasedSprays}`);
       flush_beacons();
-      // PS5 WebKit has no window.gc()/GCController. Abandon 64 x 1 MiB
-      // ArrayBuffers to force JSC to run a full GC and actually free the
-      // unreachable FontRanges strings before the donor shms are allocated.
-      for (let g = 0; g < 64; g++) {
-        const buf = new ArrayBuffer(1024 * 1024);
-        void new Uint8Array(buf);
-      }
-      beacon('FR-GC-DONE', '64x1MiB');
-      flush_beacons();
     } catch (ignore_release) {}
 
     // Minimal SROP-only path: skip early diagnostic triggers to avoid the
