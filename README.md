@@ -26,6 +26,11 @@ Ao abrir a página, a cadeia roda sozinha. Depois que o exploit carrega o
 O PS5 precisa estar com internet para baixar os payloads do GitHub Pages.
 Cada boot completo exige rodar a página novamente.
 
+O autoload espera ~6 s depois de subir a porta 9021 para a cadeia do ElNino
+terminar, carrega o kstuff e aguarda ~45 s (tempo do patch de FPKG/ShellUI)
+antes de iniciar o Payload Manager, para eles não rodarem ao mesmo tempo.
+O progresso fica em `/data/elaborto-autoload.log` no PS5.
+
 ## Estrutura
 
 - `elfldr.elf` — ps5-payload-elfldr com autoload de `payloads/kstuff.elf` e `payloads/pldmgr.elf`

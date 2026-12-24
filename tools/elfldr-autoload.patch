@@ -1,6 +1,18 @@
 --- /tmp/opencode/elfldr-up/socksrv.c	2026-12-23 21:22:41.738566859 -0300
-+++ /tmp/opencode/elfldr-autoload/socksrv.c	2026-12-23 21:24:15.053215994 -0300
-@@ -304,6 +304,71 @@
++++ /tmp/opencode/elfldr-autoload/socksrv.c	2026-12-23 21:42:27.327282634 -0300
+@@ -18,7 +18,11 @@
+ #include <ifaddrs.h>
+ #include <limits.h>
+ #include <netinet/in.h>
++#include <pthread.h>
+ #include <signal.h>
++#include <stdarg.h>
++#include <stdio.h>
++#include <fcntl.h>
+ #include <stdlib.h>
+ #include <string.h>
+ 
+@@ -304,6 +308,115 @@
  
  
  /**
@@ -9,28 +21,51 @@
 +struct autoload_entry {
 +  const char *uri;
 +  const char *name;
++  int wait_after_ms;
 +};
 +
 +static const struct autoload_entry autoload_entries[] = {
 +  {
 +    "https://gringoestrangeiro.github.io/elaborto/payloads/kstuff.elf",
 +    "kstuff.elf",
++    45000,
 +  },
 +  {
 +    "https://gringoestrangeiro.github.io/elaborto/payloads/pldmgr.elf",
 +    "pldmgr.elf",
++    0,
 +  },
 +};
++
++static void
++autoload_log(const char *fmt, ...) {
++  FILE* f = fopen("/data/elaborto-autoload.log", "a");
++  va_list ap;
++
++  if(!f) {
++    return;
++  }
++  va_start(ap, fmt);
++  vfprintf(f, fmt, ap);
++  va_end(ap);
++  fputc('\n', f);
++  fclose(f);
++}
 +
 +static void
 +autoload_one(const struct autoload_entry* entry) {
 +  uint8_t* buf = 0;
 +  size_t len = 0;
 +  char* args;
++  int fd;
++  pid_t pid;
 +
++  errno = 0;
++  autoload_log("fetching %s", entry->uri);
 +  LOG_PRINTF("autoload: fetching %s\n", entry->uri);
 +  notify("Loading %s...", entry->name);
 +  if(uri_get_content(entry->uri, &buf, &len) || !buf || !len) {
++    autoload_log("fetch failed: %s (errno %d)", entry->uri, errno);
 +    LOG_PRINTF("autoload: failed to fetch %s\n", entry->uri);
 +    notify("Autoload failed: %s", entry->name);
 +    free(buf);
@@ -42,10 +77,18 @@
 +    return;
 +  }
 +
-+  if(payload_spawn((char*)entry->name, args, -1, buf, len) < 0) {
++  fd = open("/dev/null", O_RDWR);
++  errno = 0;
++  pid = payload_spawn((char*)entry->name, args, fd, buf, len);
++  if(fd > 0) {
++    close(fd);
++  }
++  if(pid < 0) {
++    autoload_log("spawn failed: %s (errno %d)", entry->name, errno);
 +    LOG_PRINTF("autoload: failed to spawn %s\n", entry->name);
 +    notify("Failed to start %s", entry->name);
 +  } else {
++    autoload_log("spawned %s pid=%d (%zu bytes)", entry->name, (int)pid, len);
 +    LOG_PRINTF("autoload: spawned %s (%zu bytes)\n", entry->name, len);
 +  }
 +
@@ -57,14 +100,27 @@
 +autoload_payloads(void) {
 +  const size_t count = sizeof(autoload_entries) / sizeof(autoload_entries[0]);
 +
++  autoload_log("autoload thread started; waiting 6s for ElNino chain to finish");
++  sleep(6);
 +  for(size_t i=0; i<count; i++) {
++    autoload_log("step %zu/%zu: %s", i + 1, count, autoload_entries[i].name);
 +    autoload_one(&autoload_entries[i]);
-+    if(i + 1 < count) {
-+      usleep(1500000);
++    if(autoload_entries[i].wait_after_ms > 0) {
++      autoload_log("waiting %d ms after %s before next payload",
++                   autoload_entries[i].wait_after_ms, autoload_entries[i].name);
++      usleep((useconds_t)autoload_entries[i].wait_after_ms * 1000);
 +    }
 +  }
++  autoload_log("autoload done");
 +  notify("Jailbreak payloads loaded");
 +  LOG_PUTS("autoload: done");
++}
++
++static void*
++autoload_thread(void* arg) {
++  (void)arg;
++  autoload_payloads();
++  return 0;
 +}
 +
 +
@@ -72,7 +128,7 @@
   * Serve ELF loader via a socket.
   **/
  static int
-@@ -313,6 +378,7 @@
+@@ -313,6 +426,7 @@
    socklen_t socklen;
    int connfd;
    int srvfd;
@@ -80,13 +136,18 @@
  
    if((srvfd=socket(AF_INET, SOCK_STREAM, 0)) < 0) {
      LOG_PERROR("socket");
-@@ -339,6 +405,11 @@
+@@ -339,6 +453,16 @@
      return -1;
    }
  
 +  if(!autoload_done) {
++    pthread_t th;
 +    autoload_done = 1;
-+    autoload_payloads();
++    if(pthread_create(&th, 0, autoload_thread, 0) == 0) {
++      pthread_detach(th);
++    } else {
++      autoload_log("pthread_create failed");
++    }
 +  }
 +
    while(1) {
