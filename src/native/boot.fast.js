@@ -2818,24 +2818,31 @@ return;
     const p12fdLastBL = stage_view.getUint32(RESULT_OFF, true), p12fdLastBH = stage_view.getUint32(RESULT_OFF + 4, true);
     probePost('p12fd-free-reclaim', `g1=0x${hex32(p12fdG1H)}${hex32(p12fdG1L)}|g2=0x${hex32(p12fdG2H)}${hex32(p12fdG2L)}|g3=0x${hex32(p12fdG3H)}${hex32(p12fdG3L)}|ftB=0x${hex32(p12fdFtBH)}${hex32(p12fdFtBL)}|ftB2=0x${hex32(p12fdFtB2H)}${hex32(p12fdFtB2L)}|lastB=0x${hex32(p12fdLastBH)}${hex32(p12fdLastBL)}|clB=0x${hex32(p12fdClH)}${hex32(p12fdClL)}`);
 
-    const P12FD_PAY0 = 0x20007ffffffffffn;
-    const P12FD_PAY1 = 0x4000000001fffffn;
+    // PAY0 = 0x020007ffffffffff, PAY1 = 0x0400000001fffff. Compare as
+    // 32-bit halves so the hot scan loop allocates no BigInts (the BigInt
+    // version churned ~2M cells and OOM-killed WebContent).
+    const P12FD_PAY0_LO = 0xffffffff, P12FD_PAY0_HI = 0x020007ff;
+    const P12FD_PAY1_LO = 0x001fffff, P12FD_PAY1_HI = 0x04000000;
     const p12fdScanPage = (base) => {
       let nz = 0, ptrs = 0, pays = 0, sample = '';
       let sampleOff = -1, sampleQ0 = 0n;
       for (let off = 0; off + 0x18 <= 0x1000; off += 8) {
-        const q0 = p12fdU64(base + off);
-        const q8 = p12fdU64(base + off + 8);
-        const q10 = p12fdU64(base + off + 0x10);
-        if (q0 !== 0n || q8 !== 0n || q10 !== 0n) nz++;
-        if (q8 === P12FD_PAY0 && q10 === P12FD_PAY1) {
+        const q0lo = stage_view.getUint32(base + off, true);
+        const q0hi = stage_view.getUint32(base + off + 4, true);
+        const q8lo = stage_view.getUint32(base + off + 8, true);
+        const q8hi = stage_view.getUint32(base + off + 12, true);
+        const q10lo = stage_view.getUint32(base + off + 0x10, true);
+        const q10hi = stage_view.getUint32(base + off + 0x14, true);
+        if (q0lo !== 0 || q0hi !== 0 || q8lo !== 0 || q8hi !== 0 || q10lo !== 0 || q10hi !== 0) nz++;
+        if (q8lo === P12FD_PAY0_LO && q8hi === P12FD_PAY0_HI && q10lo === P12FD_PAY1_LO && q10hi === P12FD_PAY1_HI) {
           pays++;
           if (!sample) {
+            const q0 = BigInt(q0lo) | (BigInt(q0hi) << 32n);
             sample = '0x' + q0.toString(16) + '@0x' + off.toString(16);
             sampleOff = off; sampleQ0 = q0;
           }
         }
-        if (q0 >= 0xffff800000000000n && q0 < 0xffffffffffffffffn) ptrs++;
+        if (q0hi >= 0xffff8000 && !(q0hi === 0xffffffff && q0lo === 0xffffffff)) ptrs++;
       }
       const qoff0 = p12fdU64(base);
       const qoff8 = p12fdU64(base + 8);
@@ -2875,6 +2882,7 @@ return;
         p12fdScans[pg] = ss;
         if (ss.pays > 0) p12fdPayPages.push(pg);
       }
+      probePost('p12fd-scan-progress', 'c=0|payPages=' + p12fdPayPages.length);
     }
     {
       p12_frame(3, p12_scan_fd, stage.backing + p12_map_off, 0x4000, 0, 0, 0);
@@ -3100,6 +3108,7 @@ return;
         p12fdScans[pg] = ss;
         if (ss.pays > 0) p12fdPayPages.push(pg);
       }
+      probePost('p12fd-scan-progress', 'c=15|payPages=' + p12fdPayPages.length);
     }
     {
       p12_frame(3, p12_scan_fd, stage.backing + p12_map_off, 0x4000, 0, 0, 0);
@@ -3340,6 +3349,7 @@ return;
         p12fdScans[pg] = ss;
         if (ss.pays > 0) p12fdPayPages.push(pg);
       }
+      probePost('p12fd-scan-progress', 'c=31|payPages=' + p12fdPayPages.length);
     }
     {
       p12_frame(3, p12_scan_fd, stage.backing + p12_map_off, 0x4000, 0, 0, 0);
@@ -3580,6 +3590,7 @@ return;
         p12fdScans[pg] = ss;
         if (ss.pays > 0) p12fdPayPages.push(pg);
       }
+      probePost('p12fd-scan-progress', 'c=47|payPages=' + p12fdPayPages.length);
     }
     {
       p12_frame(3, p12_scan_fd, stage.backing + p12_map_off, 0x4000, 0, 0, 0);
@@ -3820,6 +3831,7 @@ return;
         p12fdScans[pg] = ss;
         if (ss.pays > 0) p12fdPayPages.push(pg);
       }
+      probePost('p12fd-scan-progress', 'c=63|payPages=' + p12fdPayPages.length);
     }
     {
       p12_frame(3, p12_scan_fd, stage.backing + p12_map_off, 0x4000, 0, 0, 0);
@@ -4060,6 +4072,7 @@ return;
         p12fdScans[pg] = ss;
         if (ss.pays > 0) p12fdPayPages.push(pg);
       }
+      probePost('p12fd-scan-progress', 'c=79|payPages=' + p12fdPayPages.length);
     }
     {
       p12_frame(3, p12_scan_fd, stage.backing + p12_map_off, 0x4000, 0, 0, 0);
@@ -4300,6 +4313,7 @@ return;
         p12fdScans[pg] = ss;
         if (ss.pays > 0) p12fdPayPages.push(pg);
       }
+      probePost('p12fd-scan-progress', 'c=95|payPages=' + p12fdPayPages.length);
     }
     {
       p12_frame(3, p12_scan_fd, stage.backing + p12_map_off, 0x4000, 0, 0, 0);
@@ -4540,6 +4554,7 @@ return;
         p12fdScans[pg] = ss;
         if (ss.pays > 0) p12fdPayPages.push(pg);
       }
+      probePost('p12fd-scan-progress', 'c=111|payPages=' + p12fdPayPages.length);
     }
     {
       p12_frame(3, p12_scan_fd, stage.backing + p12_map_off, 0x4000, 0, 0, 0);
@@ -4780,6 +4795,7 @@ return;
         p12fdScans[pg] = ss;
         if (ss.pays > 0) p12fdPayPages.push(pg);
       }
+      probePost('p12fd-scan-progress', 'c=127|payPages=' + p12fdPayPages.length);
     }
 
     const p12fdAll = p12fdScans;
