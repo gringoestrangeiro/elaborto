@@ -33,6 +33,10 @@ const logger = {
         beacon('LOG', `${prefix} ${String(msg)}`.replace(/\n/g, ' ').slice(0, 400));
         flush_beacons();
       } catch (ignore_beacon) {}
+    } else if (typeof window.__earlyBeacon === 'function') {
+      try {
+        window.__earlyBeacon('LOG', `${prefix} ${String(msg)}`.replace(/\n/g, ' ').slice(0, 400));
+      } catch (ignore_beacon) {}
     }
   },
 

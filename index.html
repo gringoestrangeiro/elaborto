@@ -58,6 +58,17 @@
          chain, then runs fontranges_main(). All on-screen output goes through #console. -->
     <script>
       (function () {
+        if (/[?&]probe=1\b/.test(window.location.search)) {
+          window.PROBE_SEND = true;
+          window.__earlyBeacon = function (tag, data) {
+            try {
+              navigator.sendBeacon('/beacon/' + encodeURIComponent(tag) + '?early=1', String(data));
+            } catch (ignore) {}
+          };
+          window.addEventListener('error', function (e) {
+            window.__earlyBeacon('EARLY_ERROR', (e && e.message ? e.message : 'error') + ' @' + (e && e.filename ? e.filename : '') + ':' + (e && e.lineno ? e.lineno : ''));
+          });
+        }
         // Primary: the src/main.js next to this page. On some hosts (e.g. the
         // manuals.playstation.net redirect) that relative load intermittently
         // fails, so fall back to the canonical GitHub Pages copy.
