@@ -1,40 +1,44 @@
-# ElNino
+# ElAborto
 
-A PS5 WebKit jailbreak chain for firmware **14.23**, **14.22**, **14.20**, **14.10** and **14.00**, by **BreadJS**, **Ascend** & **GK1899**.
+PS5 WebKit jailbreak chain baseada no **[ElNino](https://github.com/BreadJS/elnino)**
+de **BreadJS, Ascend & GK1899**, com autoload integrado de **kstuff** e
+**Payload Manager**.
 
-Open the page in the PS5 browser and the chain runs automatically — all output
-shows live in the on-screen **Logs** panel. It runs on any plain static/HTTPS
-host (network telemetry is off by default); just make sure `elfldr.elf` is
-served at the site root.
+Firmwares: **14.00, 14.10, 14.20, 14.22 e 14.23**.
 
-## How to use
+Ao abrir a página, a cadeia roda sozinha. Depois que o exploit carrega o
+`elfldr.elf`, o servidor dele (porta `9021`) baixa e inicia automaticamente:
 
-1. On your PS5, go to **Settings → Network → Set Up Internet Connection**, edit
-   your connection, and set the **Primary DNS** to **`45.56.67.85`**. Leave the
-   **Secondary DNS** empty.
-2. Open the **User's Guide** from Settings — with the DNS set, this opens the
-   browser.
-3. In that browser, go to **`https://breadjs.github.io/elnino/`**. The chain
-   starts on its own — watch the Logs panel.
+1. `payloads/kstuff.elf` — kstuff-ng 14.23
+2. `payloads/pldmgr.elf` — Payload Manager v0.6.6 (web em `http://PS5_IP:8084`)
 
-## Supported firmware
+## Como usar
 
-| Firmware | Status |
-| :------: | :----- |
-| 14.23    | 🟢 Supported |
-| 14.22    | 🟢 Supported |
-| 14.20    | 🟢 Supported |
-| 14.10    | 🟢 Supported |
-| 14.00    | 🟢 Supported |
+1. No PS5, vá em **Configurações → Rede → Configurar conexão à Internet**,
+   edite sua conexão e coloque o **DNS Primário** `45.56.67.85` (DNS Secundário vazio).
+2. Abra o **Guia do Usuário** pelas Configurações e, no navegador, acesse:
+   **`https://gringoestrangeiro.github.io/elaborto/`**
+3. Acompanhe os logs na tela. Quando terminar, o PS5 mostra as notificações de
+   carregamento do `kstuff.elf` e do Payload Manager.
+4. O Payload Manager sobe em `http://IP_DO_PS5:8084` e instala o atalho
+   **Payload Manager** na home (aba Mídia).
 
-## Credits
+O PS5 precisa estar com internet para baixar os payloads do GitHub Pages.
+Cada boot completo exige rodar a página novamente.
 
-- **BreadJS**, **Ascend** & **GK1899** — authors
-- **SSN (Jaden Miller)** — gave us userland R/W
-- **TFujiwara** — gave NaN subscription for GLM 5.3
-- **discodrew** — for using Claude subscription
-- **UnknownLabs community** — thanks for the ride and the fun calls
+## Estrutura
 
-## PR Credits
+- `elfldr.elf` — ps5-payload-elfldr com autoload de `payloads/kstuff.elf` e `payloads/pldmgr.elf`
+- `payloads/kstuff.elf` — kstuff-ng 14.23
+- `payloads/pldmgr.elf` — Payload Manager v0.6.6
+- `src/` — cadeia ElNino original (14.00–14.23)
+- `tools/elfldr-autoload.patch` — patch do autoload aplicado ao ps5-payload-elfldr
 
-- **n13ldo** — small fixes for 14.00 support
+## Créditos
+
+- **BreadJS**, **Ascend** & **GK1899** — **[ElNino](https://github.com/BreadJS/elnino)** (base de toda a cadeia WebKit/14.xx)
+- **John Törnblom** — ps5-payload-elfldr e PS5 Payload SDK
+- **EchoStretch / comunidade** — kstuff-ng
+- **itsPLK** — PS5 Payload Manager
+- **SSN (Jaden Miller)** — userland R/W
+- **n13ldo** — correções 14.00

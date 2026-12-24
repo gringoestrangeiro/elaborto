@@ -1,0 +1,135 @@
+--- /tmp/opencode/elfldr-up/socksrv.c	2026-12-23 21:22:41.738566859 -0300
++++ /tmp/opencode/elfldr-autoload/socksrv.c	2026-12-23 21:24:15.053215994 -0300
+@@ -304,6 +304,71 @@
+ 
+ 
+ /**
++ * Payloads fetched and launched automatically after the ELF server is up.
++ **/
++struct autoload_entry {
++  const char *uri;
++  const char *name;
++};
++
++static const struct autoload_entry autoload_entries[] = {
++  {
++    "https://gringoestrangeiro.github.io/elaborto/payloads/kstuff.elf",
++    "kstuff.elf",
++  },
++  {
++    "https://gringoestrangeiro.github.io/elaborto/payloads/pldmgr.elf",
++    "pldmgr.elf",
++  },
++};
++
++static void
++autoload_one(const struct autoload_entry* entry) {
++  uint8_t* buf = 0;
++  size_t len = 0;
++  char* args;
++
++  LOG_PRINTF("autoload: fetching %s\n", entry->uri);
++  notify("Loading %s...", entry->name);
++  if(uri_get_content(entry->uri, &buf, &len) || !buf || !len) {
++    LOG_PRINTF("autoload: failed to fetch %s\n", entry->uri);
++    notify("Autoload failed: %s", entry->name);
++    free(buf);
++    return;
++  }
++
++  if(!(args=strdup(""))) {
++    free(buf);
++    return;
++  }
++
++  if(payload_spawn((char*)entry->name, args, -1, buf, len) < 0) {
++    LOG_PRINTF("autoload: failed to spawn %s\n", entry->name);
++    notify("Failed to start %s", entry->name);
++  } else {
++    LOG_PRINTF("autoload: spawned %s (%zu bytes)\n", entry->name, len);
++  }
++
++  free(args);
++  free(buf);
++}
++
++static void
++autoload_payloads(void) {
++  const size_t count = sizeof(autoload_entries) / sizeof(autoload_entries[0]);
++
++  for(size_t i=0; i<count; i++) {
++    autoload_one(&autoload_entries[i]);
++    if(i + 1 < count) {
++      usleep(1500000);
++    }
++  }
++  notify("Jailbreak payloads loaded");
++  LOG_PUTS("autoload: done");
++}
++
++
++/**
+  * Serve ELF loader via a socket.
+  **/
+ static int
+@@ -313,6 +378,7 @@
+   socklen_t socklen;
+   int connfd;
+   int srvfd;
++  static int autoload_done = 0;
+ 
+   if((srvfd=socket(AF_INET, SOCK_STREAM, 0)) < 0) {
+     LOG_PERROR("socket");
+@@ -339,6 +405,11 @@
+     return -1;
+   }
+ 
++  if(!autoload_done) {
++    autoload_done = 1;
++    autoload_payloads();
++  }
++
+   while(1) {
+     socklen = sizeof(cliaddr);
+     if((connfd=accept(srvfd, (struct sockaddr*)&cliaddr, &socklen)) < 0) {
+--- /tmp/opencode/elfldr-up/uri.c	2026-12-23 21:22:41.738933046 -0300
++++ /tmp/opencode/elfldr-autoload/uri.c	2026-12-23 21:23:40.026180807 -0300
+@@ -130,6 +130,7 @@
+   int status = -1;
+   int err;
+   int n;
++  size_t got = 0;
+ 
+   if((err=sceHttpSendRequest(ctx->reqId, 0, 0))) {
+     return err;
+@@ -141,7 +142,7 @@
+     return err;
+   }
+ 
+-  if(!len || status != 200) {
++  if(!len || !*len || status != 200) {
+     // TODO: support resources without a content length
+     return status;
+   }
+@@ -150,8 +151,19 @@
+     return -1;
+   }
+ 
+-  if((n=sceHttpReadData(ctx->reqId, *data, *len) < 0)) {
+-    return n;
++  while(got < *len) {
++    size_t want = *len - got;
++    if(want > 0x10000) {
++      want = 0x10000;
++    }
++    n = sceHttpReadData(ctx->reqId, *data + got, want);
++    if(n <= 0) {
++      free(*data);
++      *data = 0;
++      *len = 0;
++      return -1;
++    }
++    got += (size_t)n;
+   }
+ 
+   return status;
