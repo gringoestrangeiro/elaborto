@@ -167,8 +167,8 @@ function show_success() {
   try {
     const el = document.getElementById('success-banner');
     if (el) {
-      el.innerHTML =
-        '\uD83C\uDFC4 <strong>ElAborto: jailbreak complete!</strong> kstuff + Payload Manager are loading automatically. Payload Manager: <code>http://PS5_IP:8084</code>';
+      el.textContent =
+        'Jailbreak complete! ElAborto is loading kstuff + Payload Manager automatically. Payload Manager: http://PS5_IP:8084';
       el.hidden = false;
     }
     set_status('Jailbroken + payloads');
