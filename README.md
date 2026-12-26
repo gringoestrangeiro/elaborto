@@ -9,7 +9,7 @@ Firmwares: **14.00, 14.10, 14.20, 14.22 e 14.23**.
 Ao abrir a página, a cadeia roda sozinha. Depois que o exploit carrega o
 `elfldr.elf`, o servidor dele (porta `9021`) baixa e inicia automaticamente:
 
-1. `payloads/kstuff.elf` — kstuff-ng 14.23
+1. `payloads/kstuff.elf` — kstuff-ng 1.06 + patches do ElKerninoStuff (14.23, jogos PS4 fPKG e rest mode)
 2. `payloads/pldmgr.elf` — Payload Manager v0.6.6 (web em `http://PS5_IP:8084`)
 
 ## Como usar
@@ -34,8 +34,9 @@ O progresso fica em `/data/elaborto-autoload.log` no PS5.
 ## Estrutura
 
 - `elfldr.elf` — ps5-payload-elfldr com autoload de `payloads/kstuff.elf` e `payloads/pldmgr.elf`
-- `payloads/kstuff.elf` — kstuff-ng 14.23
+- `payloads/kstuff.elf` — kstuff-ng 1.06 + patches do ElKerninoStuff (14.23, PS4 fPKG, rest mode)
 - `payloads/pldmgr.elf` — Payload Manager v0.6.6
+- `kstuff-src/` — código-fonte do kstuff modificado (GPL-3.0; veja `kstuff-src/CREDITS.md`)
 - `src/` — cadeia ElNino original (14.00–14.23)
 - `tools/elfldr-autoload.patch` — patch do autoload aplicado ao ps5-payload-elfldr
 
@@ -43,7 +44,13 @@ O progresso fica em `/data/elaborto-autoload.log` no PS5.
 
 - **BreadJS**, **Ascend** & **GK1899** — **[ElNino](https://github.com/BreadJS/elnino)** (base de toda a cadeia WebKit/14.xx)
 - **John Törnblom** — ps5-payload-elfldr e PS5 Payload SDK
-- **EchoStretch / comunidade** — kstuff-ng
+- **EchoStretch / comunidade** — **[kstuff-ng](https://github.com/EchoStretch/kstuff-ng)** (base oficial 1.06)
+- **Fenix46 / comunidade** — **[ElKerninoStuff / kstuff-ng-14.xx](https://github.com/Fenix46/kstuff-ng-14.xx)** (patches 14.xx, rest mode, FPKG debug nativo, handles PS4, perf 14.23)
+- **mja00** — patches no-TF, rest mode e suporte 14.23 do kstuff-ng
+- **Pyro1992**, **Zha0yuE**, **xEsurient**, **eymenhuda**, **xoalt** e demais contribuidores do kstuff — correções de rest mode, resume worker, FPKG/PS4 e performance
+- **sleirsgoevy** — kstuff original
 - **itsPLK** — PS5 Payload Manager
 - **SSN (Jaden Miller)** — userland R/W
 - **n13ldo** — correções 14.00
+
+O código-fonte do kstuff modificado está em `kstuff-src/` (licença GPL-3.0; créditos completos em `kstuff-src/CREDITS.md`).
