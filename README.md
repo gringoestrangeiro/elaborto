@@ -23,27 +23,43 @@ Ao abrir a página, a cadeia roda sozinha. Depois que o exploit carrega o
 4. O Payload Manager sobe em `http://IP_DO_PS5:8084` e instala o atalho
    **Payload Manager** na home (aba Mídia).
 
-O PS5 precisa estar com internet para baixar os payloads do GitHub Pages.
-Cada boot completo exige rodar a página novamente.
-
 O autoload espera ~6 s depois de subir a porta 9021 para a cadeia do ElNino
 terminar, carrega o kstuff e aguarda ~45 s (tempo do patch de FPKG/ShellUI)
 antes de iniciar o Payload Manager, para eles não rodarem ao mesmo tempo.
 O progresso fica em `/data/elaborto-autoload.log` no PS5.
 
+## Modo offline (cache local no PS5)
+
+Depois de carregar esta versão uma vez com o servidor/DNS local (ou internet) e
+esperar a notificação **“ElAborto offline ready”**:
+
+1. o PS5 guarda o site e o `elfldr.elf` no cache offline do WebKit (`cache.appcache`);
+2. o payload `payloads/elaborto-setup.elf` grava `kstuff.elf` e `pldmgr.elf` em
+   `/data/elaborto/` e instala o app **ElAborto** na tela inicial;
+3. nos próximos boots, abra o app **ElAborto** na home: ele carrega o site do
+   cache local, executa o JB e carrega kstuff/pldmgr do armazenamento do PS5,
+   sem precisar de internet nem do DNS local ligado.
+
+O primeiro carregamento ainda precisa do servidor local/DNS ou internet para
+popular o cache e rodar o setup. Log do setup: `/data/elaborto-setup.log`.
+
 ## Estrutura
 
-- `elfldr.elf` — ps5-payload-elfldr com autoload de `payloads/kstuff.elf` e `payloads/pldmgr.elf`
+- `elfldr.elf` — ps5-payload-elfldr com autoload de kstuff/pldmgr (local em `/data/elaborto/` com fallback HTTP)
 - `payloads/kstuff.elf` — kstuff-ng 1.06 + patches do ElKerninoStuff (14.23, PS4 fPKG, rest mode)
 - `payloads/pldmgr.elf` — Payload Manager v0.6.6
+- `payloads/elaborto-setup.elf` — instala o app ElAborto na home e grava os payloads locais para uso offline
+- `cache.appcache` — manifesto de cache offline do site (AppCache)
+- `offline-setup/` — código-fonte do payload de setup offline (GPL-3.0)
 - `kstuff-src/` — código-fonte do kstuff modificado (GPL-3.0; veja `kstuff-src/CREDITS.md`)
 - `src/` — cadeia ElNino original (14.00–14.23)
-- `tools/elfldr-autoload.patch` — patch do autoload aplicado ao ps5-payload-elfldr
+- `tools/elfldr-autoload.patch` — patch original do autoload aplicado ao ps5-payload-elfldr
 
 ## Créditos
 
 - **BreadJS**, **Ascend** & **GK1899** — **[ElNino](https://github.com/BreadJS/elnino)** (base de toda a cadeia WebKit/14.xx)
-- **John Törnblom** — ps5-payload-elfldr e PS5 Payload SDK
+- **John Törnblom** — ps5-payload-elfldr, PS5 Payload SDK e app installer original (ftpsrv)
+- **itsPLK** — Payload Manager (app launcher/AppCache offline e base do app installer do ElAborto)
 - **EchoStretch / comunidade** — **[kstuff-ng](https://github.com/EchoStretch/kstuff-ng)** (base oficial 1.06)
 - **Fenix46 / comunidade** — **[ElKerninoStuff / kstuff-ng-14.xx](https://github.com/Fenix46/kstuff-ng-14.xx)** (patches 14.xx, rest mode, FPKG debug nativo, handles PS4, perf 14.23)
 - **mja00** — patches no-TF, rest mode e suporte 14.23 do kstuff-ng
