@@ -126,7 +126,6 @@ static int read_dispatch_window(const struct fpkg_msgbuf_address_profile *profil
 #define ALIAS_1423_STOCK_EXEC    0x79200741ULL
 #define ALIAS_1423_TEST_VA       0x79000C00ULL
 #define ALIAS_1423_EXEC_VA       0x79200C00ULL
-#define ALIAS_1423_LANDING       0x19E000ULL
 #define ALIAS_1423_BLOB_OFF      0xC00U
 #define ALIAS_1423_BLOB_SIZE     0x3B8U
 #define ALIAS_1423_CONFIG_OFF    0x380U
@@ -139,10 +138,12 @@ static int read_dispatch_window(const struct fpkg_msgbuf_address_profile *profil
 #define ALIAS_1423_L2_DISP_IDX   0x1CCU
 #define ALIAS_1423_L2_DISP_DESC  0x88000751ULL
 #define ALIAS_1423_T_L2_DISP     0x88002E50ULL
+#define ALIAS_1423_GATE_VA       0x11F2A0ULL
 #define ALIAS_1423_T_GATE        0x7981F2A0ULL
+#define ALIAS_1423_READ_SPAN     0x1000ULL
 
 static int alias_1423_read_u64(uint64_t va, uint64_t *out) {
-    return a53_transport_alias_read_1423(va, ALIAS_1423_LANDING,
+    return a53_transport_alias_read_1423(va, va + ALIAS_1423_READ_SPAN,
                                          out, sizeof(*out));
 }
 
@@ -361,8 +362,10 @@ static int alias_install_1423(const struct fpkg_msgbuf_address_profile *profile,
              * the low-VA readback and the A53 dispatcher see the new entry
              * without the old 1.5 MB cache-eviction read (~2.9 s). */
             memset(gate, 0, sizeof(gate));
-            if (a53_transport_alias_read_1423(0x11F2A0ULL, ALIAS_1423_LANDING,
-                                              gate, sizeof(gate)) != 0)
+            if (a53_transport_alias_read_1423(
+                    ALIAS_1423_GATE_VA,
+                    ALIAS_1423_GATE_VA + ALIAS_1423_READ_SPAN,
+                    gate, sizeof(gate)) != 0)
                 break;
             if (gate[0] == 0x28U && gate[1] == 0x28U &&
                 gate[2] == 0x02050030U && gate[3] == 0U &&

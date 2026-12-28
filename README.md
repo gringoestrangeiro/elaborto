@@ -63,6 +63,7 @@ popular o cache e rodar o setup. Log do setup: `/data/elaborto-setup.log`.
 - **EchoStretch / comunidade** — **[kstuff-ng](https://github.com/EchoStretch/kstuff-ng)** (base oficial 1.06)
 - **Fenix46 / comunidade** — **[ElKerninoStuff / kstuff-ng-14.xx](https://github.com/Fenix46/kstuff-ng-14.xx)** (patches 14.xx, rest mode, FPKG debug nativo, handles PS4, perf 14.23)
 - **mja00** — patches no-TF, rest mode e suporte 14.23 do kstuff-ng
+- **Pharaoh2k** — **[kstuff-ng-p2k](https://github.com/Pharaoh2k/kstuff-ng-p2k)** (polling do instalador FPKG alias-L2 14.xx, leituras de alias reduzidas e correções de offset/perfil 14.23)
 - **Pyro1992**, **Zha0yuE**, **xEsurient**, **eymenhuda**, **xoalt** e demais contribuidores do kstuff — correções de rest mode, resume worker, FPKG/PS4 e performance
 - **sleirsgoevy** — kstuff original
 - **itsPLK** — PS5 Payload Manager
