@@ -24,7 +24,7 @@ Ao abrir a página, a cadeia roda sozinha. Depois que o exploit carrega o
    **Payload Manager** na home (aba Mídia).
 
 O autoload espera ~6 s depois de subir a porta 9021 para a cadeia do ElNino
-terminar, carrega o kstuff e aguarda ~45 s (tempo do patch de FPKG/ShellUI)
+terminar, carrega o kstuff e aguarda ~20 s (tempo do patch de FPKG/ShellUI)
 antes de iniciar o Payload Manager, para eles não rodarem ao mesmo tempo.
 O progresso fica em `/data/elaborto-autoload.log` no PS5.
 
