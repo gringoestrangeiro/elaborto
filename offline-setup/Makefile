@@ -14,8 +14,11 @@ assets/pldmgr.elf:
 	mkdir -p assets
 	cp ../payloads/pldmgr.elf $@
 
+# Keep the SceNetCtl/SceUserService/SceSystemService libraries ahead of
+# libSceAppInstUtil (and don't pass -lkernel): libSceAppInstUtil first makes
+# the payload CRT fail before main() runs.
 elaborto-setup.elf: main.c assets/kstuff.elf assets/pldmgr.elf assets/param.json assets/icon0.png
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ main.c -lSceAppInstUtil -lkernel
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ main.c -lSceNetCtl -lSceUserService -lSceSystemService -lSceAppInstUtil
 	$(STRIP) $@
 
 clean:
